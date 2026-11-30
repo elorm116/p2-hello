@@ -1,0 +1,13 @@
+#--- Build Stage ---
+FROM node:24-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY server.js ./
+
+#--- Distroless stage ----
+FROM gcr.io/distroless/nodejs24-debian13:nonroot
+WORKDIR /app 
+COPY --from=build /app /app
+CMD ["server.js"]
+

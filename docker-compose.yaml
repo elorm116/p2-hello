@@ -1,0 +1,25 @@
+services:
+  app:
+    image: p2-hello:distroless
+    ports:
+      - "3095:3000"
+    restart: unless-stopped                 # 1: comes back after a crash, but not after you stop it
+    read_only: true               # 2
+    tmpfs:
+      - /tmp:rw,noexec,size=16m
+    cap_drop:
+      - ALL                      # 3: how many capabilities does our app need?
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "1M"          # 4: the size per file we used tonight
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e",
+             "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
