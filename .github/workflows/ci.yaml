@@ -17,6 +17,9 @@ jobs:
 
       - name: Log in to GHCR with the run's own token
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+     
+      - name: Register QEMU so this x86 runner can run arm64 programs
+        run: docker run --privileged --rm tonistiigi/binfmt --install arm64
 
       - name: Run the pipeline
         env:
