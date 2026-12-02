@@ -5,8 +5,8 @@ on:
     branches: [main]
 
 permissions:
-  contents: read      # read the code
-  packages: write     # push images to GHCR, nothing more
+  contents: read
+  id-token: write      # allow this run to request GitHub's signed ID card
 
 jobs:
   build-scan-push:
@@ -15,13 +15,22 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v5
 
-      - name: Log in to GHCR with the run's own token
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-     
+      - name: Swap GitHub's ID card for temporary AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::762287507667:role/github-p2-hello-ecr-push
+          aws-region: ap-southeast-2
+
+      - name: Who am I in AWS?
+        run: aws sts get-caller-identity
+
+      - name: Log in to ECR
+        run: aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 762287507667.dkr.ecr.ap-southeast-2.amazonaws.com
+
       - name: Register QEMU so this x86 runner can run arm64 programs
         run: docker run --privileged --rm tonistiigi/binfmt --install arm64
 
       - name: Run the pipeline
         env:
-          IMAGE: ghcr.io/elorm116/p2-hello
+          IMAGE: 762287507667.dkr.ecr.ap-southeast-2.amazonaws.com/p2-hello
         run: ./ci.sh
