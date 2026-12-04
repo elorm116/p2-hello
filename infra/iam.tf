@@ -68,3 +68,56 @@ import {
   to = aws_iam_role_policy.ecr_push
   id = "github-p2-hello-ecr-push:ecr-push-p2-hello"
 }
+
+resource "aws_iam_role" "github_plan" {
+  name = "github-p2-hello-tf-plan"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = "repo:elorm116@108437098/p2-hello@1478276138:pull_request"
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "plan_readonly" {
+  role       = aws_iam_role.github_plan.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
+
+resource "aws_iam_role_policy" "plan_state" {
+  name = "terraform-state-for-plan"
+  role = aws_iam_role.github_plan.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadState"
+        Effect   = "Allow"
+        Action   = "s3:GetObject"
+        Resource = "${aws_s3_bucket.tfstate.arn}/p2-hello/infra.tfstate"
+      },
+      {
+        Sid      = "TakeAndReleaseLock"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:DeleteObject"]
+        Resource = "${aws_s3_bucket.tfstate.arn}/p2-hello/infra.tfstate.tflock"
+      },
+      {
+        Sid      = "ListStateBucket"
+        Effect   = "Allow"
+        Action   = "s3:ListBucket"
+        Resource = aws_s3_bucket.tfstate.arn
+      }
+    ]
+  })
+}
