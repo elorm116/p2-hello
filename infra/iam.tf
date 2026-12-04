@@ -121,3 +121,29 @@ resource "aws_iam_role_policy" "plan_state" {
     ]
   })
 }
+
+
+resource "aws_iam_role" "github_apply" {
+  name = "github-p2-hello-tf-apply"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+          "token.actions.githubusercontent.com:sub" = "repo:elorm116@108437098/p2-hello@1478276138:environment:production"
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "apply_admin" {
+  role       = aws_iam_role.github_apply.name
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
