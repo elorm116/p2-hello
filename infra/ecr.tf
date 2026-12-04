@@ -6,6 +6,10 @@ resource "aws_ecr_repository" "p2_hello" {
   image_scanning_configuration {
     scan_on_push = true
   }
+  tags = {
+    project    = "p2-hello"
+    managed_by = "terraform"
+  }
 }
 
 import {
