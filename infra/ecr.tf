@@ -9,6 +9,7 @@ resource "aws_ecr_repository" "p2_hello" {
   tags = {
     project    = "p2-hello"
     managed_by = "terraform"
+    owner      = "Anthony"
   }
 }
 
