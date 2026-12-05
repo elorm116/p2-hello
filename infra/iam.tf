@@ -81,13 +81,15 @@ resource "aws_iam_role" "github_plan" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:elorm116@108437098/p2-hello@1478276138:pull_request"
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:elorm116@108437098/p2-hello@1478276138:pull_request",
+            "repo:elorm116@108437098/p2-hello@1478276138:ref:refs/heads/main"
+          ]
         }
       }
     }]
   })
 }
-
 resource "aws_iam_role_policy_attachment" "plan_readonly" {
   role       = aws_iam_role.github_plan.name
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
@@ -117,6 +119,12 @@ resource "aws_iam_role_policy" "plan_state" {
         Effect   = "Allow"
         Action   = "s3:ListBucket"
         Resource = aws_s3_bucket.tfstate.arn
+      },
+      {
+        Sid      = "WritePlan"
+        Effect   = "Allow"
+        Action   = "s3:PutObject"
+        Resource = "${aws_s3_bucket.tfstate.arn}/plans/*"
       }
     ]
   })
