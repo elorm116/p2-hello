@@ -33,7 +33,7 @@ jobs:
           aws-region: ap-southeast-2
 
       - name: Init
-        run: terraform init -input=false
+        run: terraform init -input=false -lockfile=readonly
 
       - name: Plan
         run: |
