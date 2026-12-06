@@ -1,4 +1,4 @@
-# Repository for the p2-hello app image
+# Repository for the p2-hello app image built
 resource "aws_ecr_repository" "p2_hello" {
   name                 = "p2-hello"
   image_tag_mutability = "IMMUTABLE"
