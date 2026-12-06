@@ -16,6 +16,8 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    outputs:
+       changes: ${{ steps.check.outputs.changes}}
     defaults:
       run:
         shell: bash
@@ -34,14 +36,22 @@ jobs:
       - name: Init
         run: terraform init -input=false -lockfile=readonly
       - name: Plan
+        id: check                       # a name so others can refer to this step
         run: |
-          terraform plan -input=false -no-color -lock-timeout=60s -out=tfplan | tee plan.txt
+          set +e
+          terraform plan -detailed-exitcode -input=false -no-color -lock-timeout=60s -out=tfplan | tee plan.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" -eq 1 ]; then exit 1; fi
           { echo '## Plan to approve'; echo '```'; cat plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 2 ]; then echo "changes=true" >> "$GITHUB_OUTPUT"; else echo "changes=false" >> "$GITHUB_OUTPUT"; fi
       - name: Park the plan in S3
+        if: steps.check.outputs.changes == 'true'
         run: aws s3 cp tfplan "$PLAN_KEY"
 
   apply:
     needs: plan
+    if: needs.plan.outputs.changes == 'true'
     environment: production
     runs-on: ubuntu-latest
     defaults:
