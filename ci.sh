@@ -19,6 +19,12 @@ DOCKERFILE="${DOCKERFILE:-Dockerfile.distroless}"
 PLATFORMS="${PLATFORMS:-linux/amd64,linux/arm64}"
 TAG=$(git rev-parse --short HEAD)
 
+# Check if the image already exists in repository
+if docker buildx imagetools inspect "$IMAGE:$TAG" >/dev/null 2>&1; then
+  echo "$IMAGE:$TAG already exists, skipping build and push"
+  exit 0
+fi
+
 # A builder that can build for several platforms.
 # network=host so it can reach a registry on this machine's localhost.
 docker buildx inspect ci-builder >/dev/null 2>&1 || \
